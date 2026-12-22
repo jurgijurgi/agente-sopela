@@ -1,0 +1,41 @@
+name: Buscar menciones Sopelana
+
+on:
+  schedule:
+    # Se ejecuta cada 3 horas (minuto 0 de las horas 0, 3, 6, 9, 12, 15, 18, 21 UTC)
+    - cron: '0 */3 * * *'
+  workflow_dispatch: # Permite ejecutarlo manualmente con un botón
+
+permissions:
+  contents: write # Necesario para guardar el archivo de historial
+
+jobs:
+  buscar-y-notificar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar librerías
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar agente
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TU_EMAIL: ${{ secrets.TU_EMAIL }}
+          PASSWORD_APLICACION_GMAIL: ${{ secrets.PASSWORD_APLICACION_GMAIL }}
+        run: python agente_sopela.py
+
+      - name: Guardar historial de tuits vistos
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add tuits_vistos.json
+          git commit -m "Actualizar historial de tuits" || exit 0
+          git push
